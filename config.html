@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>店铺与接口配置 · 快递打单工作台</title>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--line2:#cbd5e1;--brand:#2563eb;--ok:#059669;--err:#dc2626}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+.top{background:#0f172a;color:#fff;padding:16px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.top h1{font-size:16px;font-weight:700}.top p{font-size:12px;color:#94a3b8;margin-top:2px}
+.btn{padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;border:1px solid transparent;cursor:pointer}
+.btn-primary{background:var(--brand);color:#fff}.btn-ghost{background:#fff;color:#334155;border-color:var(--line2)}
+.btn-sm{padding:5px 10px;font-size:12px}.btn:disabled{opacity:.5;cursor:not-allowed}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 28px 60px}
+.note{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:12px 16px;font-size:12.5px;line-height:1.65;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 3px rgba(15,23,42,.06);overflow:hidden}
+.card-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.dot{width:10px;height:10px;border-radius:50%}
+.card-title{font-weight:700;font-size:15px;flex:1}
+.status{font-size:11px;padding:3px 8px;border-radius:20px;background:#f1f5f9;color:var(--muted)}
+.status.ok{background:#ecfdf5;color:var(--ok)}.status.err{background:#fef2f2;color:var(--err)}
+.card-body{padding:16px 18px}
+.hint{font-size:11.5px;color:var(--muted);line-height:1.55;margin-bottom:12px}
+a{color:var(--brand);text-decoration:none;font-size:11.5px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field.full{grid-column:1/-1}
+.field label{font-size:11.5px;font-weight:600;color:#475569}
+.field input,.field select{padding:7px 9px;border:1px solid var(--line2);border-radius:7px;font-size:12.5px;outline:none;width:100%}
+.field input:focus{border-color:var(--brand)}
+.card-foot{padding:11px 18px;border-top:1px solid var(--line);background:#f8fafc;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.switch{width:36px;height:20px;border-radius:20px;background:#cbd5e1;position:relative;cursor:pointer;flex:none;transition:.2s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:var(--brand)}.switch.on::after{transform:translateX(16px)}
+.sync-msg{font-size:11.5px;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sync-msg.err{color:var(--err)}
+.section{font-size:15px;font-weight:700;margin:24px 0 12px;display:flex;align-items:center;gap:8px}
+.section::before{content:"";width:3px;height:15px;background:var(--brand);border-radius:3px}
+.save-bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:14px 28px;display:flex;justify-content:flex-end;gap:10px;margin-top:20px;box-shadow:0 -4px 16px rgba(15,23,42,.05)}
+#toast{position:fixed;top:20px;right:20px;background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;display:none;z-index:99}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><h1>店铺订单自动同步 · 配置中心</h1><p>密钥仅保存在本机 config.json，不会下发到打印网页</p></div>
+  <div style="display:flex;gap:8px"><a class="btn btn-ghost btn-sm" href="/">打开打单工作台</a><button class="btn btn-primary btn-sm" onclick="syncAll()">立即同步全部已启用平台</button></div>
+</div>
+<div class="wrap">
+  <div class="note"><b>使用步骤：</b>① 在对应平台开放平台创建应用并获取 AppKey / AppSecret / AccessToken（部分平台还需 OAuth 授权）→ ② 填入下方对应字段并开启「启用同步」→ ③ 点击「保存配置」→ ④ 点击「立即同步」测试。若接口返回字段与默认映射不一致，可在配置页下方的「字段映射」中按样本键名调整；<b>同步前请先用少量订单验证收货人、地址、电话是否解密正确</b>。</div>
+  <div class="section">店铺平台</div>
+  <div class="grid" id="platforms"></div>
+  <div class="section">快递电子面单取号（可选）</div>
+  <div class="card"><div class="card-body">
+    <div class="hint">填写快递100 企业版参数后，打印网页的「取号」将调用真实电子面单接口；留空则使用模拟单号演练。</div>
+    <div class="fields" id="kd100"></div>
+  </div></div>
+  <div class="section">同步频率</div>
+  <div class="card"><div class="card-body"><div class="fields"><div class="field"><label>自动同步间隔（秒，最小 10）</label><input id="interval" type="number" min="10" max="3600"></div></div></div></div>
+</div>
+<div class="save-bar"><button class="btn btn-ghost" onclick="location.reload()">取消</button><button class="btn btn-primary" onclick="save()">保存配置</button></div>
+<div id="toast"></div>
+
+<script>
+const SECRET_FIELDS = {
+  taobao: [['appKey','AppKey'],['appSecret','AppSecret'],['session','Session（授权令牌）']],
+  pinduoduo: [['clientId','Client ID'],['clientSecret','Client Secret'],['accessToken','Access Token']],
+  douyin: [['appKey','App Key'],['appSecret','App Secret'],['accessToken','Access Token']],
+  jd: [['appKey','App Key'],['appSecret','App Secret'],['accessToken','Access Token']],
+  wechat_shop: [['appKey','App ID'],['appSecret','App Secret'],['accessToken','Access Token']],
+  xiaohongshu: [['appKey','App ID'],['appSecret','App Secret'],['accessToken','Access Token']]
+};
+let cfg=null, syncState={};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
+async function boot(){
+  const [c,s]=await Promise.all([fetch('/api/config').then(r=>r.json()),fetch('/api/state').then(r=>r.json())]);
+  cfg=c; syncState=s.syncState||{};
+  render();
+}
+function render(){
+  document.getElementById('platforms').innerHTML=Object.entries(cfg.platforms).map(([id,p])=>{
+    const st=syncState[id]||{};
+    const stHtml=st.ok!==undefined ? `<span class="status ${st.ok?'ok':'err'}">${st.ok?'同步成功 '+st.count+' 单':'同步失败'}</span>` : '<span class="status">未同步</span>';
+    const msg=st.error||(st.lastAt?'上次同步 '+new Date(st.lastAt).toLocaleString('zh-CN'):'尚未同步');
+    const fields=SECRET_FIELDS[id].map(([k,label])=>`<div class="field"><label>${label}</label><input data-p="${id}" data-k="${k}" value="${esc(p[k]||'')}" placeholder="${p['has_'+k]?'已保存，留空不修改':''}"></div>`).join('');
+    return `<div class="card" data-card="${id}">
+      <div class="card-head"><span class="dot" style="background:${({taobao:'#ff5000',pinduoduo:'#e02e24',douyin:'#161823',jd:'#e1251b',wechat_shop:'#07c160',xiaohongshu:'#ff2442'})[id]}"></span>
+        <span class="card-title">${esc(({taobao:'淘宝 / 天猫',pinduoduo:'拼多多',douyin:'抖音电商',jd:'京东',wechat_shop:'微信小店',xiaohongshu:'小红书'})[id])}</span>${stHtml}</div>
+      <div class="card-body">
+        <div class="hint">${esc(({taobao:'需淘宝开放平台「已卖出的货品」权限；收货信息常在 fullinfo 中加密。',pinduoduo:'需订单查询权限；先用 number.list.get 取单号，再 information.get 取详情解密。',douyin:'需抖店应用授权，收货信息按官方文档 AES 解密。',jd:'需京东宙斯 POP 订单权限与 OAuth2 授权。',wechat_shop:'需微信小店 API 权限，access_token 通过官方接口获取。',xiaohongshu:'需小红书开放平台商家应用授权，按官方文档填写 endpoint。'})[id])} <a href="${esc(({taobao:'https://open.taobao.com/doc.htm?docId=101016&docType=1',pinduoduo:'https://open.pinduoduo.com/application/document/api?id=pdd.order.number.list.get',douyin:'https://op.jinritemai.com/docs/api-docs/13/71',jd:'https://opendoc.jd.com/jos_api/api/jd/order/search.html',wechat_shop:'https://developers.weixin.qq.com/doc/store/shop/API/get_order_list.html',xiaohongshu:'https://open.xiaohongshu.com/document'})[id])}" target="_blank">官方文档 ↗</a></div>
+        <div class="fields">${fields}
+          <div class="field full"><label>订单列表接口地址（可留默认）</label><input data-p="${id}" data-k="endpoint" value="${esc(p.endpoint||'')}"></div>
+          <div class="field"><label>接口方法 / method</label><input data-p="${id}" data-k="method" value="${esc(p.method||'')}"></div>
+          <div class="field"><label>同步间隔（分钟）</label><input data-p="${id}" data-k="intervalMin" type="number" min="1" value="${esc(p.intervalMin||5)}"></div>
+          <div class="field"><label>默认快递代码（如 SF/ZT/JT）</label><input data-p="${id}" data-k="defaultCarrier" value="${esc(p.defaultCarrier||'SF')}"></div>
+          <div class="field"><label>店铺名称（打印在面单上）</label><input data-p="${id}" data-k="shopName" value="${esc(p.shopName||'')}" placeholder="该平台店铺名"></div>
+          <div class="field"><label>收货信息解密</label><select data-p="${id}" data-k="decryptEnabled"><option value="0" ${p.decrypt?.enabled?'':'selected'}>不解密</option><option value="1" ${p.decrypt?.enabled?'selected':''}>启用 AES 解密</option></select></div>
+          ${p.decrypt?.enabled?`<div class="field"><label>AES 算法</label><select data-p="${id}" data-k="decryptAlg">${['aes-128-cbc','aes-256-cbc','aes-128-ecb'].map(a=>`<option ${p.decrypt.algorithm===a?'selected':''}>${a}</option>`).join('')}</select></div>
+          <div class="field"><label>解密 Key（hex 或 utf8）</label><input data-p="${id}" data-k="decryptKey" placeholder="${p.decrypt.hasKey?'已保存，留空不修改':'填写平台提供的解密密钥'}"></div>
+          <div class="field"><label>解密 IV（ECB 留空）</label><input data-p="${id}" data-k="decryptIv" value="${esc(p.decrypt.iv||'')}"></div>`:''}
+          <div class="field full"><label>字段映射 JSON（可选，覆盖默认映射）</label><input data-p="${id}" data-k="fieldMap" value="${esc(JSON.stringify(p.fieldMap||{}))}" placeholder='{"orderNo":"order_id","name":"receiver.name"}'></div>
+        </div>
+      </div>
+      <div class="card-foot">
+        <button class="switch ${p.enabled?'on':''}" data-toggle="${id}" onclick="this.classList.toggle('on')"></button>
+        <span style="font-size:12px;font-weight:600">启用同步</span>
+        <button class="btn btn-ghost btn-sm" onclick="syncOne('${id}')">立即同步</button>
+        <span class="sync-msg ${st.error?'err':''}" title="${esc(msg)}">${esc(msg)}</span>
+      </div>
+    </div>`;
+  }).join('');
+  const kd=cfg.kuaidi100||{};
+  document.getElementById('kd100').innerHTML=[
+    ['customer','Customer 编号',kd.customer],['key','API Key',kd.key?'（已保存）':''],
+    ['secret','API Secret',kd.secret?'（已保存）':''],
+    ...Object.keys({SF:1,ZT:1,YT:1,YD:1,ST:1,JT:1,JD:1,EMS:1}).map(c=>['tpl_'+c,c+' 模板 ID',kd.templateMap?.[c]||''])
+  ].map(([k,l,v])=>`<div class="field"><label>${l}</label><input data-kd="${k}" value="${esc(v)}"></div>`).join('');
+  document.getElementById('interval').value=cfg.syncIntervalSec||60;
+}
+function collect(){
+  const out={platforms:{},kuaidi100:{customer:'',key:'',secret:'',templateMap:{}}};
+  document.querySelectorAll('[data-p]').forEach(el=>{
+    const id=el.dataset.p,k=el.dataset.k;
+    const p=out.platforms[id]=out.platforms[id]||{};
+    if(k==='decryptEnabled') (p.decrypt=p.decrypt||{}).enabled=el.value==='1';
+    else if(k==='decryptAlg') (p.decrypt=p.decrypt||{}).algorithm=el.value;
+    else if(k==='decryptKey') (p.decrypt=p.decrypt||{}).key=el.value;
+    else if(k==='decryptIv') (p.decrypt=p.decrypt||{}).iv=el.value;
+    else if(k==='fieldMap'){ try{ p.fieldMap=JSON.parse(el.value||'{}'); }catch(e){ throw new Error(id+' 的字段映射不是合法 JSON'); } }
+    else p[k]=el.value;
+  });
+  document.querySelectorAll('[data-toggle]').forEach(el=>{ out.platforms[el.dataset.toggle]=out.platforms[el.dataset.toggle]||{}; out.platforms[el.dataset.toggle].enabled=el.classList.contains('on'); });
+  document.querySelectorAll('[data-kd]').forEach(el=>{
+    const k=el.dataset.kd;
+    if(k.startsWith('tpl_')) out.kuaidi100.templateMap[k.slice(4)]=el.value;
+    else out.kuaidi100[k]=el.value;
+  });
+  out.syncIntervalSec=+document.getElementById('interval').value||60;
+  return out;
+}
+async function save(){
+  try{ const body=collect(); const r=await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); const d=await r.json();
+    if(!d.ok) throw new Error(d.error||'保存失败');
+    cfg=d.config; toast('配置已保存'); await boot();
+  }catch(e){ toast('保存失败：'+e.message) }
+}
+async function syncOne(id){
+  await save();
+  const r=await fetch('/api/sync/'+id,{method:'POST'}).then(r=>r.json());
+  toast(r.ok?`${id} 同步完成：${r.count} 单`:'同步失败：'+r.error);
+  await boot();
+}
+async function syncAll(){ await save(); await fetch('/api/sync-all',{method:'POST'}); toast('已触发全部同步'); await boot(); }
+boot();
+</script>
+</body>
+</html>

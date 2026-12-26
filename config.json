@@ -1,0 +1,128 @@
+{
+  "syncIntervalSec": 60,
+  "kuaidi100": {
+    "customer": "",
+    "key": "",
+    "secret": "",
+    "templateMap": {
+      "SF": "",
+      "ZT": "",
+      "YT": "",
+      "YD": "",
+      "ST": "",
+      "JT": "",
+      "JD": "",
+      "EMS": ""
+    }
+  },
+  "platforms": {
+    "taobao": {
+      "enabled": false,
+      "authMode": "top",
+      "endpoint": "https://eco.taobao.com/router/rest",
+      "method": "taobao.trades.sold.get",
+      "detailMethod": "taobao.trade.fullinfo.get",
+      "fields": "tid,status,buyer_nick,created,payment,receiver_name,receiver_mobile,receiver_address,title",
+      "appKey": "",
+      "appSecret": "",
+      "session": "",
+      "intervalMin": 5,
+      "fieldMap": {},
+      "decrypt": {
+        "enabled": false,
+        "algorithm": "aes-128-cbc",
+        "key": "",
+        "iv": ""
+      },
+      "shopName": ""
+    },
+    "pinduoduo": {
+      "enabled": false,
+      "authMode": "pdd",
+      "endpoint": "https://open-api.pinduoduo.com/api/router",
+      "method": "pdd.order.number.list.get",
+      "detailMethod": "pdd.order.information.get",
+      "clientId": "",
+      "clientSecret": "",
+      "accessToken": "",
+      "intervalMin": 5,
+      "fieldMap": {},
+      "decrypt": {
+        "enabled": true,
+        "algorithm": "aes-128-cbc",
+        "key": "",
+        "iv": ""
+      },
+      "shopName": ""
+    },
+    "douyin": {
+      "enabled": false,
+      "authMode": "bearer",
+      "endpoint": "https://openapi.douyin.com/order/list/",
+      "appKey": "",
+      "appSecret": "",
+      "accessToken": "",
+      "intervalMin": 5,
+      "fieldMap": {},
+      "decrypt": {
+        "enabled": true,
+        "algorithm": "aes-128-cbc",
+        "key": "",
+        "iv": ""
+      },
+      "shopName": ""
+    },
+    "jd": {
+      "enabled": false,
+      "authMode": "bearer",
+      "endpoint": "https://api.jd.com/routerjson",
+      "method": "jingdong.pop.order.get",
+      "appKey": "",
+      "appSecret": "",
+      "accessToken": "",
+      "intervalMin": 5,
+      "fieldMap": {},
+      "decrypt": {
+        "enabled": false,
+        "algorithm": "aes-128-cbc",
+        "key": "",
+        "iv": ""
+      },
+      "shopName": ""
+    },
+    "wechat_shop": {
+      "enabled": false,
+      "authMode": "bearer",
+      "endpoint": "https://api.weixin.qq.com/channels/ec/order/list/get",
+      "appKey": "",
+      "appSecret": "",
+      "accessToken": "",
+      "intervalMin": 5,
+      "fieldMap": {},
+      "decrypt": {
+        "enabled": false,
+        "algorithm": "aes-128-cbc",
+        "key": "",
+        "iv": ""
+      },
+      "shopName": ""
+    },
+    "xiaohongshu": {
+      "enabled": false,
+      "authMode": "bearer",
+      "endpoint": "https://openapi.xiaohongshu.com/api/orders/list",
+      "appKey": "",
+      "appSecret": "",
+      "accessToken": "",
+      "intervalMin": 5,
+      "fieldMap": {},
+      "decrypt": {
+        "enabled": false,
+        "algorithm": "aes-128-cbc",
+        "key": "",
+        "iv": ""
+      },
+      "shopName": ""
+    }
+  }
+}
